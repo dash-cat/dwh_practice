@@ -1,0 +1,38 @@
+{
+  "title": "DWH Demo",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Revenue by Month",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 8 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "dwh-pg" },
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT to_date(d.date_key::text,'YYYYMMDD') AS time, SUM(f.amount_cents)/100.0 AS revenue\\nFROM dm_star.fact_order_items f\\nJOIN dm_star.dim_date d ON d.date_key = f.date_key\\nGROUP BY time\\nORDER BY time;"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" }, "overrides": [] }
+    },
+    {
+      "type": "barchart",
+      "title": "Revenue by Brand / Category (Top 20)",
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 10 },
+      "options": { "xTickLabelRotation": 45 },
+      "targets": [
+        {
+          "datasource": { "type": "postgres", "uid": "dwh-pg" },
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT b.brand, c.category, SUM(f.amount_cents)/100.0 AS revenue\\nFROM dm_snowflake.fact_order_items f\\nJOIN dm_snowflake.dim_product p ON p.sk = f.product_sk\\nJOIN dm_snowflake.dim_brand b ON b.sk = p.brand_sk\\nJOIN dm_snowflake.dim_category c ON c.sk = p.category_sk\\nGROUP BY b.brand, c.category\\nORDER BY revenue DESC\\nLIMIT 20;"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" }, "overrides": [] }
+    }
+  ]
+}
